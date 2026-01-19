@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>To-Do List</title>
+<style>
+  body {
+    font-family: Arial, sans-serif;
+    background: #f0f2f5;
+    margin: 0;
+    padding: 20px;
+  }
+
+  h1 {
+    text-align: center;
+  }
+
+  #taskForm {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 20px;
+  }
+
+  #taskForm input, #taskForm select, #taskForm button {
+    padding: 8px;
+    font-size: 14px;
+    border-radius: 4px;
+    border: 1px solid #ccc;
+  }
+
+  #taskForm input[type="text"], #taskForm input[type="date"] {
+    flex: 1 1 200px;
+  }
+
+  #taskForm button {
+    flex: 1 1 100px;
+    cursor: pointer;
+    background-color: #4CAF50;
+    color: white;
+    border: none;
+  }
+
+  #taskList {
+    list-style: none;
+    padding: 0;
+  }
+
+  .task {
+    background: #fff;
+    border-radius: 5px;
+    padding: 10px;
+    margin-bottom: 10px;
+    display: flex;
+    flex-direction: column;
+    border-left: 5px solid;
+  }
+
+  .task-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .task-title {
+    font-weight: bold;
+    font-size: 16px;
+  }
+
+  .task-details {
+    margin-top: 8px;
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+  }
+
+  .category {
+    font-size: 14px;
+    padding: 2px 6px;
+    border-radius: 4px;
+    background-color: #e0e0e0;
+  }
+
+  .priority {
+    font-size: 14px;
+    padding: 2px 6px;
+    border-radius: 4px;
+  }
+
+  .task.completed {
+    opacity: 0.6;
+    text-decoration: line-through;
+  }
+
+  .status {
+    font-size: 14px;
+    padding: 2px 6px;
+    border-radius: 4px;
+  }
+
+  .category-label {
+    background-color: #b3e5fc;
+  }
+
+  .priority-label {
+    font-weight: bold;
+  }
+
+  #filter {
+    margin-bottom: 20px;
+  }
+
+  button {
+    cursor: pointer;
+  }
+</style>
+</head>
+<body>
+
+<h1>Мой To-Do List</h1>
+
+<form id="taskForm">
+  <input type="text" id="title" placeholder="Название задачи" required />
+  
+  <select id="category" title="Категория">
+    <option value="">Без категории</option>
+    <option value="Работа">Работа</option>
+    <option value="Учёба">Учёба</option>
+    <option value="Дом">Дом</option>
+    <option value="Личные">Личные</option>
+  </select>
+  
+  <select id="priority" title="Приоритет" required>
+    <option value="">Выберите приоритет</option>
+    <option value="Низкий">Низкий</option>
+    <option value="Средний">Средний</option>
+    <option value="Высокий">Высокий</option>
+  </select>
+  
+  <input type="date" id="dueDate" title="Срок выполнения" />
+  
+  <button type="submit">Добавить</button>
+</form>
+
+<label for="filter">Фильтр по статусу:</label>
+<select id="filter">
+  <option value="все">Все</option>
+  <option value="активные">Активные</option>
+  <option value="выполненные">Выполненные</option>
+</select>
+
+
+<ul id="taskList"></ul>
+
+<script>
+
+  let tasks = JSON.parse(localStorage.getItem('tasks')) || [];
+
+
+  window.onload = () => {
+    renderTasks();
+  };
+
+  const taskForm = document.getElementById('taskForm');
+  const taskList = document.getElementById('taskList');
+  const filterSelect = document.getElementById('filter');
+
+
+  taskForm.onsubmit = (e) => {
+    e.preventDefault();
+    const title = document.getElementById('title').value.trim();
+    const category = document.getElementById('category').value;
+    const priority = document.getElementById('priority').value;
+    const dueDate = document.getElementById('dueDate').value;
+
+    if (title && priority) {
+      const newTask = {
+        id: Date.now(),
+        title,
+        category,
+        priority,
+        dueDate,
+        completed: false
+      };
+      tasks.push(newTask);
+      saveTasks();
+      renderTasks();
+      taskForm.reset();
+    }
+  };
+
+  function saveTasks() {
+    localStorage.setItem('tasks', JSON.stringify(tasks));
+  }
+
+  function renderTasks() {
+    taskList.innerHTML = '';
+
+    const filterValue = filterSelect.value;
+    let filteredTasks = tasks;
+    if (filterValue === 'активные') {
+      filteredTasks = tasks.filter(t => !t.completed);
+    } else if (filterValue === 'выполненные') {
+      filteredTasks = tasks.filter(t => t.completed);
+    }
+
+    for (const task of filteredTasks) {
+      const li = document.createElement('li');
+      li.className = 'task' + (task.completed ? ' completed' : '');
+      li.style.borderLeftColor = getCategoryColor(task.category);
+      const headerDiv = document.createElement('div');
+      headerDiv.className = 'task-header';
+      const titleSpan = document.createElement('span');
+      titleSpan.className = 'task-title';
+      titleSpan.textContent = task.title;
+      const actionsDiv = document.createElement('div');
+      const toggleBtn = document.createElement('button');
+      toggleBtn.textContent = task.completed ? 'Отмена' : 'Выполнено';
+      toggleBtn.onclick = () => {
+        task.completed = !task.completed;
+        saveTasks();
+        renderTasks();
+      };
+      actionsDiv.appendChild(toggleBtn);
+      const editBtn = document.createElement('button');
+      editBtn.textContent = 'Редактировать';
+      editBtn.onclick = () => {
+        editTask(task.id);
+      };
+      actionsDiv.appendChild(editBtn);
+      const deleteBtn = document.createElement('button');
+      deleteBtn.textContent = 'Удалить';
+      deleteBtn.onclick = () => {
+        tasks = tasks.filter(t => t.id !== task.id);
+        saveTasks();
+        renderTasks();
+      };
+      actionsDiv.appendChild(deleteBtn);
+      headerDiv.appendChild(titleSpan);
+      headerDiv.appendChild(actionsDiv);
+      li.appendChild(headerDiv);
+      const detailsDiv = document.createElement('div');
+      detailsDiv.className = 'task-details';
+      if (task.category) {
+        const categorySpan = document.createElement('span');
+        categorySpan.className = 'category category-label';
+        categorySpan.textContent = 'Категория: ' + task.category;
+        detailsDiv.appendChild(categorySpan);
+      }
+      const prioritySpan = document.createElement('span');
+      prioritySpan.className = 'priority priority-label';
+      prioritySpan.textContent = 'Приоритет: ' + task.priority;
+      detailsDiv.appendChild(prioritySpan);
+      if (task.dueDate) {
+        const dueSpan = document.createElement('span');
+        dueSpan.textContent = 'Срок: ' + task.dueDate;
+        detailsDiv.appendChild(dueSpan);
+      }
+      li.appendChild(detailsDiv);
+      taskList.appendChild(li);
+    }
+  }
+  function getCategoryColor(category) {
+    switch (category) {
+      case 'Работа': return '#FF8A80'; // Красный
+      case 'Учёба': return '#80D8FF';   // Голубой
+      case 'Дом': return '#FFD180';     // Оранжевый
+      case 'Личные': return '#CFD8DC';  // Серый
+      default: return '#2196F3';        // Синий по умолчанию
+    }
+  }
+  function editTask(id) {
+    const task = tasks.find(t => t.id === id);
+    if (!task) return;
+    const newTitle = prompt('Редактировать название:', task.title);
+    if (newTitle !== null && newTitle.trim() !== '') {
+      task.title = newTitle.trim();
+    }
+    const newCategory = prompt('Редактировать категорию (оставьте пустым для без изменений):', task.category);
+    if (newCategory !== null) {
+      task.category = newCategory.trim() || '';
+    }
+    const newPriority = prompt('Редактировать приоритет (Низкий, Средний, Высокий):', task.priority);
+    if (newPriority !== null && ['Низкий', 'Средний', 'Высокий'].includes(newPriority)) {
+      task.priority = newPriority;
+    }
+    const newDueDate = prompt('Редактировать срок выполнения (дата гггг-мм-дд):', task.dueDate);
+    if (newDueDate !== null && newDueDate.trim() !== '') {
+      task.dueDate = newDueDate.trim();
+    }
+
+    saveTasks();
+    renderTasks();
+  }
+  filterSelect.onchange = () => {
+    renderTasks();
+  };
+</script>
+
+</body>
+</html>
